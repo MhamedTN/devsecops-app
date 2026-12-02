@@ -42,6 +42,26 @@ jobs:
           path: gitleaks-report.json
           if-no-files-found: warn
 
+      - name: Install OSV-Scanner
+        run: |
+          curl -sSL -o osv-scanner https://github.com/google/osv-scanner/releases/download/v2.5.1/osv-scanner_linux_amd64
+          chmod +x osv-scanner
+          sudo mv osv-scanner /usr/local/bin/osv-scanner
+          osv-scanner --version
+
+      - name: OSV-Scanner dependency scan
+        run: |
+          set -o pipefail
+          osv-scanner scan source -L package-lock.json | tee osv-report.txt
+
+      - name: Upload OSV report
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: osv-report
+          path: osv-report.txt
+          if-no-files-found: warn
+
       - name: Setup Node.js
         uses: actions/setup-node@v6.0.0
         with:
