@@ -42,6 +42,27 @@ jobs:
           path: gitleaks-report.json
           if-no-files-found: warn
 
+      - name: Install OSV-Scanner
+        run: |
+          curl -sSL -o osv-scanner https://github.com/google/osv-scanner/releases/download/v2.5.1/osv-scanner_linux_amd64
+          chmod +x osv-scanner
+          sudo mv osv-scanner /usr/local/bin/osv-scanner
+          osv-scanner --version
+
+      - name: OSV-Scanner dependency scan
+        run: |
+          set -o pipefail
+          echo "OSV-Scanner dependency scan of package-lock.json" > osv-report.txt
+          osv-scanner scan source -L package-lock.json 2>&1 | tee -a osv-report.txt
+
+      - name: Upload OSV report
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: osv-report
+          path: osv-report.txt
+          if-no-files-found: warn
+
       - name: Setup Node.js
         uses: actions/setup-node@v6.0.0
         with:
@@ -99,5 +120,3 @@ jobs:
           docker tag $IMAGE_NAME:ci "$DOCKERHUB_USERNAME/$IMAGE_NAME:${{ github.sha }}"
           docker push "$DOCKERHUB_USERNAME/$IMAGE_NAME:latest"
           docker push "$DOCKERHUB_USERNAME/$IMAGE_NAME:${{ github.sha }}"
-
-          
