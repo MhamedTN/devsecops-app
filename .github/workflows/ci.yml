@@ -59,9 +59,43 @@ jobs:
       - name: Build Docker image
         run: docker build -t $IMAGE_NAME:ci .
 
+      - name: Trivy image scan
+        uses: aquasecurity/trivy-action@v0.35.0
+        with:
+          image-ref: devsecops-app:ci
+          version: v0.69.3
+          scanners: vuln
+          format: table
+          output: trivy-report.txt
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '1'
+
+      - name: Show Trivy report
+        if: always()
+        run: cat trivy-report.txt || true
+
+      - name: Upload Trivy report
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: trivy-report
+          path: trivy-report.txt
+          if-no-files-found: warn
+
       - name: Test the container
         run: |
           docker run -d --name testapp -p 3000:3000 $IMAGE_NAME:ci
           sleep 5
           curl -f http://localhost:3000/health
           docker stop testapp
+
+      - name: Push to Docker Hub (only if all scans passed)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+        run: |
+          docker tag $IMAGE_NAME:ci "$DOCKERHUB_USERNAME/$IMAGE_NAME:latest"
+          docker tag $IMAGE_NAME:ci "$DOCKERHUB_USERNAME/$IMAGE_NAME:${{ github.sha }}"
+          docker push "$DOCKERHUB_USERNAME/$IMAGE_NAME:latest"
+          docker push "$DOCKERHUB_USERNAME/$IMAGE_NAME:${{ github.sha }}"
