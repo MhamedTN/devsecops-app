@@ -99,3 +99,5 @@ jobs:
           docker tag $IMAGE_NAME:ci "$DOCKERHUB_USERNAME/$IMAGE_NAME:${{ github.sha }}"
           docker push "$DOCKERHUB_USERNAME/$IMAGE_NAME:latest"
           docker push "$DOCKERHUB_USERNAME/$IMAGE_NAME:${{ github.sha }}"
+
+          
